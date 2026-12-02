@@ -226,6 +226,11 @@ export function criarApp({ pool, workos, cfg, log = (...a) => console.error(...a
     } catch (e) { next(e); }
   });
 
+  // Verificação de saúde para a hospedagem.
+  app.get("/api/saude", async (req, res) => {
+    try { await pool.query("select 1"); res.json({ ok: true }); } catch (e) { res.status(503).json({ ok: false }); }
+  });
+
   // Contato da Diretoria para quem ainda não entrou (pedir ajuda com o código).
   app.get("/api/contato", async (req, res, next) => {
     try { const c = (await lerConfig(pool)).contatos; res.json({ wa: c.wa || "", email: c.email || "" }); } catch (e) { next(e); }
@@ -295,7 +300,7 @@ export function criarApp({ pool, workos, cfg, log = (...a) => console.error(...a
 
   dir.get("/associados", exigePapel(...PAPEIS_DIRETORIA), async (req, res, next) => {
     try {
-      const r = await pool.query(`select p.id, p.nome, p.matricula, p.status, s.dados->>'s' situacao, (s.dados->>'owed')::int em_aberto,
+      const r = await pool.query(`select p.id, p.nome, p.matricula, p.status, s.dados->>'s' situacao, (s.dados->>'owed')::int em_aberto, jsonb_array_length(coalesce(s.dados->'conf','[]'::jsonb)) n_aberto,
           (select valor from identities i where i.person_id=p.id and i.tipo='email' limit 1) email,
           (select max(verificado_em) from identities i where i.person_id=p.id and i.tipo='email') verificado_em,
           coalesce((select array_agg(papel) from person_roles r where r.person_id=p.id), '{}') papeis

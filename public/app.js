@@ -9,6 +9,7 @@ const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLow
 const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const ymL = ym => ym ? MES[+ym.slice(5, 7) - 1] + "/" + ym.slice(2, 4) : "—";
 const dL = d => d ? String(d).slice(8, 10) + "/" + String(d).slice(5, 7) + "/" + String(d).slice(0, 4) : "—";
+const dC = d => { if (!d) return "—"; const s = String(d); return s.slice(8, 10) + "/" + s.slice(5, 7) + (s.slice(0, 4) !== curYM.slice(0, 4) ? "/" + s.slice(2, 4) : ""); };
 const dH = d => { if (!d) return "—"; const x = new Date(d); return x.toLocaleDateString("pt-BR") + " " + x.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
 const addM = (ym, n) => { let [y, m] = ym.split("-").map(Number); m += n; y += Math.floor((m - 1) / 12); m = ((m - 1) % 12 + 12) % 12 + 1; return y + "-" + pad2(m); };
 const now = new Date(), todayS = now.getFullYear() + "-" + pad2(now.getMonth() + 1) + "-" + pad2(now.getDate()), curYM = todayS.slice(0, 7);
@@ -30,10 +31,11 @@ const I = {
   cadeado: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
   seta: '<path d="M9 5l7 7-7 7"/>',
   ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  busca: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
 };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
-const toast = (t, tit) => { const e = $("#toast"); e.innerHTML = `<span class="i">${ico("ok")}</span><span><b></b><span class="tx"></span></span>`; e.querySelector("b").textContent = tit || "Pronto"; e.querySelector(".tx").textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 4000); };
-async function copy(t, ok, tit) { try { await navigator.clipboard.writeText(t); toast(ok || "Copiado.", tit); } catch (e) { const ta = $("#copiar-manual"); if (ta) { ta.hidden = false; ta.value = t; ta.focus(); ta.select(); } toast("Selecione o texto e copie manualmente.", "Não deu para copiar"); } }
+const toast = (t, tit, tipo) => { const e = $("#toast"); e.className = tipo || ""; e.innerHTML = `<span class="i">${ico("ok")}</span><span><b></b><span class="tx"></span></span>`; e.querySelector("b").textContent = tit || "Pronto"; e.querySelector(".tx").textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 4000); };
+async function copy(t, ok, tit) { try { await navigator.clipboard.writeText(t); toast(ok || "Copiado.", tit); } catch (e) { const ta = $("#copiar-manual"); if (ta) { ta.hidden = false; ta.value = t; ta.focus(); ta.select(); } toast("Selecione o texto e copie manualmente.", "Não deu para copiar", "conf"); } }
 
 async function api(url, opt = {}) {
   const r = await fetch(url, { credentials: "same-origin", ...opt, headers: { "Content-Type": "application/json", ...(opt.headers || {}) } });
@@ -68,7 +70,7 @@ function contatoHTML(txt) {
   if (!w && !CONTATO.email) return `<p class="cap" style="margin:0">Fale com a Diretoria pelos canais do Clube.</p>`;
   return `<div class="row">${w ? `<a class="btn sm sec2" href="https://wa.me/${w}?text=${t}" target="_blank" rel="noopener">Chamar no WhatsApp</a>` : ""}${CONTATO.email ? `<span class="cap">ou escreva para <b style="color:var(--ink);user-select:all">${esc(CONTATO.email)}</b></span>` : ""}</div>`;
 }
-const faixaLogin = `<div class="login-faixa meandro"><div class="wrap"><span class="logo" role="img" aria-label="Clube Social Negro de Brasília" style="width:64px;height:64px;margin-bottom:18px"></span><p class="grande">CSNB<span>Clube Social Negro de Brasília</span></p><p class="lema">Seu Clube. Seu lugar.</p></div></div>`;
+const faixaLogin = `<div class="login-faixa meandro"><div class="wrap"><span class="logo" role="img" aria-label="Clube Social Negro de Brasília" style="width:64px;height:64px;margin-bottom:32px"></span><p class="grande">CSNB</p><p class="lema">Seu Clube. Seu lugar.</p></div></div>`;
 function vLogin() {
   const L = LOGIN, e1 = L.passo === "email";
   const err = L.erro ? `<p class="erro-msg" id="l-err" role="alert">${esc(L.erro)}</p>` : "";
@@ -125,7 +127,7 @@ function cartaoSit(r) {
   ${r.s === "pend" ? `<button class="btn" data-a="pixsheet">Ver como pagar</button>` : ""}</section>`;
 }
 const atalhos = () => `<div class="atalhos">${[["financeiro", "financeiro", "Financeiro"], ["carteirinha", "carteirinha", "Carteirinha"], ["historico", "agenda", "Histórico"], ["participar", "participar", "Participar"]].map(([g, i, t]) => `<button class="atalho" data-go="${g}"><span>${ico(i)}</span>${t}</button>`).join("")}</div>`;
-const listaPag = (r, n) => { const p = (r.pays || []).slice(0, n || 99); return p.length ? `<div class="lista">${p.map(x => `<div class="li"><span><b>${esc(x.t)}</b><br><span class="cap">${dL(x.d)}</span></span><span class="v"><b>${brl(x.v)}</b></span></div>`).join("")}</div>` : `<div class="card sub">Nenhum pagamento conciliado ainda.</div>`; };
+const listaPag = (r, n) => { const p = (r.pays || []).slice(0, n || 99); return p.length ? `<div class="lista">${p.map(x => `<div class="li"><span><b>${esc(x.t)}</b><br><span class="cap">${dC(x.d)}</span></span><span class="v"><b>${brl(x.v)}</b></span></div>`).join("")}</div>` : `<div class="card sub">Nenhum pagamento conciliado ainda.</div>`; };
 function vInicio(r) {
   return `${SES && SES.diretoria && !r.demo ? `<div class="sec"><button class="card li" data-a="dir" style="border:0;background:var(--chrome);color:var(--on-chrome)"><span><b>Ir para Gestão da Diretoria</b><br><span class="cap" style="color:inherit;opacity:.8">Ambiente administrativo</span></span>${ico("seta")}</button></div>` : ""}
   ${r.grupo ? `<div class="sec"><div class="card"><h3>Nossa comunidade</h3><p class="sub" style="font-size:15px;margin-bottom:12px">Grupo oficial dos associados do CSNB.</p><a class="btn sm sec2" href="${esc(r.grupo)}" target="_blank" rel="noopener">Entrar no grupo</a></div></div>` : ""}
@@ -196,7 +198,7 @@ function vApp() {
   const volta = pg === "participar" && PK ? ["participar", "Participar"] : PAI[pg] ? [PAI[pg], PAI[pg] === "financeiro" ? "Financeiro" : "Início"] : ["inicio", "Início"];
   const extra = pg === "inicio" ? cartaoSit(r) + atalhos() : pg === "financeiro" ? cartaoSit(r) : pg === "carteirinha" ? cartHTML(r) : pg === "perfil" ? `<p style="margin:0;opacity:.85">${esc(r.mat)} · ${esc(r.email)}</p>` : "";
   return `${r.demo ? `<div class="demo">Demonstração com dados fictícios · <button class="btn ghost sm" style="min-height:28px;color:inherit;text-decoration:underline" data-a="sairdemo">sair</button></div>` : ""}
-  <div class="faixa meandro"><div class="wrap" style="display:grid;gap:16px"><div class="topo">${pg === "inicio" ? `<span class="logo" role="img" aria-label="Clube Social Negro de Brasília"></span>` : `<button class="voltar" data-go="${volta[0]}">${ico("voltar")} ${volta[1]}</button>`}<button class="av" data-go="perfil" aria-label="Meu perfil">${esc(ini(r.n))}</button></div>
+  <div class="faixa"><div class="wrap" style="display:grid;gap:16px"><div class="topo">${pg === "inicio" ? `<span class="logo" role="img" aria-label="Clube Social Negro de Brasília"></span>` : `<button class="voltar" data-go="${volta[0]}">${ico("voltar")} ${volta[1]}</button>`}<button class="av" data-go="perfil" aria-label="Meu perfil">${esc(ini(r.n))}</button></div>
   <h1 class="ola">${esc(tit)}</h1>${extra}</div></div>
   <main class="folha"><div class="alca" aria-hidden="true"></div><div class="wrap">${v(r)}</div></main>
   <nav class="nav" aria-label="Navegação principal">${NAV.map(([k, i, t]) => k === "pix" ? `<button class="pixb" data-a="pixsheet" aria-label="Pagar com Pix">${ico("pix")}</button>` : `<button data-go="${k}" ${cur === k ? 'aria-current="page"' : ""}>${ico(i)}${t}</button>`).join("")}</nav>
@@ -231,8 +233,8 @@ function vDir() {
     ${(d.imp || []).length > 1 ? `<div class="sec"><h2>Importações anteriores</h2><div class="lista">${d.imp.slice(1, 12).map(x => `<div class="li"><span>${dH(x.enviado_em)}</span><span class="cap">${x.resumo.ativos} ativos</span></div>`).join("")}</div></div>` : ""}`;
   } else if (DT.aba === "associados") {
     const q = norm(DT.q), l = (d.as || []).filter(x => !q || norm(x.nome + " " + (x.matricula || "")).includes(q));
-    corpo = `<div class="campo"><label for="d-q">Buscar</label><input id="d-q" type="search" value="${esc(DT.q)}" placeholder="Nome ou matrícula"></div>
-    <div class="tabela"><table><thead><tr><th>Associado</th><th>Cadastro</th><th>Situação</th><th>E-mail</th><th></th></tr></thead><tbody>${l.map(x => { const s = SITD[x.situacao]; return `<tr><td><b>${esc(x.nome)}</b><br><span class="cap">${esc(x.matricula || "sem matrícula")}</span></td><td>${esc(STATUS[x.status] || x.status)}</td><td>${s ? `<span class="selo ${s[0]}">${s[1]}${x.situacao === "pend" ? " · " + brl(x.em_aberto) : ""}</span>` : "—"}</td><td>${x.email ? esc(x.email) + (x.verificado_em ? `<br><span class="cap">já entrou</span>` : "") : `<span class="selo s-conf">Sem e-mail</span>`}</td><td><button class="btn sm sec2" data-esp="${esc(x.id)}">Ver como associado</button></td></tr>`; }).join("") || `<tr><td colspan="5" class="sub">Nenhum associado. Importe o backup da Tesouraria.</td></tr>`}</tbody></table></div>
+    corpo = `<div class="campo"><label for="d-q">Buscar</label><div class="busca">${ico("busca")}<input id="d-q" type="search" value="${esc(DT.q)}" placeholder="Nome ou matrícula"></div></div>
+    <div class="tabela"><table><thead><tr><th>Associado</th><th>Cadastro</th><th>Situação</th><th>E-mail</th><th></th></tr></thead><tbody>${l.map(x => { const s = SITD[x.situacao]; return `<tr><td><b>${esc(x.nome)}</b><br><span class="cap">${esc(x.matricula || "sem matrícula")}</span></td><td>${esc(STATUS[x.status] || x.status)}</td><td>${s ? `<span class="selo ${s[0]}">${x.situacao === "pend" ? x.n_aberto + " em aberto" : s[1]}</span>${x.situacao === "pend" ? `<br><span class="cap">${brl(x.em_aberto)}</span>` : ""}` : "—"}</td><td>${x.email ? esc(x.email) + (x.verificado_em ? `<br><span class="cap">já entrou</span>` : "") : `<span class="selo s-conf">Sem e-mail</span>`}</td><td><button class="btn sm sec2" data-esp="${esc(x.id)}">Ver como associado</button></td></tr>`; }).join("") || `<tr><td colspan="5" class="sub">Nenhum associado. Importe o backup da Tesouraria.</td></tr>`}</tbody></table></div>
     <p class="cap">Associado sem e-mail no cadastro não consegue entrar. Complete o e-mail na Tesouraria e importe de novo.</p><div id="espelho"></div>`;
   } else if (DT.aba === "contatos") {
     const c = (d.cfg && d.cfg.contatos) || {}, p = (d.cfg && d.cfg.pix) || {};
@@ -252,8 +254,8 @@ function vDir() {
   } else if (DT.aba === "auditoria") {
     corpo = `<div class="card"><p class="sub" style="font-size:15px;margin-bottom:10px">Ações que mudam dados ou mostram dados de associados. CPF e e-mails não são gravados aqui.</p><div class="lista">${(d.au || []).map(x => `<div class="li"><span><b>${esc(x.acao)}</b><br><span class="cap">${esc(x.quem.length === 36 ? "pessoa " + x.quem.slice(0, 8) : x.quem)}${x.entidade ? " · " + esc(x.entidade) : ""}</span></span><span class="cap v">${dH(x.em)}</span></div>`).join("") || `<div class="li sub">Sem registros.</div>`}</div></div>`;
   }
-  return `<div class="faixa meandro" style="padding-bottom:56px"><div class="wrap" style="display:grid;gap:12px"><div class="topo"><span class="logo" role="img" aria-label="Clube Social Negro de Brasília"></span><div class="row">${ME ? `<button class="voltar" data-a="fora">${ico("voltar")} Meu CSNB</button>` : ""}<button class="voltar" data-a="sair">Sair</button></div></div><h1 class="ola">Gestão da Diretoria</h1><p style="margin:0;opacity:.85">${esc((SES.papeis || []).map(p => PAPEL[p] || p).join(" · "))}</p></div></div>
-  <main class="folha"><div class="alca" aria-hidden="true"></div><div class="wrap" style="display:grid;gap:16px;max-width:900px"><div class="dirnav" role="tablist">${abas.map(([k, t]) => `<button class="chip" role="tab" aria-pressed="${DT.aba === k}" aria-selected="${DT.aba === k}" data-aba="${k}">${t}</button>`).join("")}</div>
+  return `<div class="faixa" style="padding-bottom:56px"><div class="wrap" style="display:grid;gap:12px"><div class="topo"><span class="logo" role="img" aria-label="Clube Social Negro de Brasília"></span><div class="row">${ME ? `<button class="voltar" data-a="fora">${ico("voltar")} Meu CSNB</button>` : ""}<button class="voltar" data-a="sair">Sair</button></div></div><h1 class="ola">Gestão da Diretoria</h1><p style="margin:0;opacity:.85">${esc((SES.papeis || []).map(p => PAPEL[p] || p).join(" · "))}</p></div></div>
+  <main class="folha"><div class="alca" aria-hidden="true"></div><div class="wrap" style="display:grid;gap:16px;max-width:900px"><div class="abas" role="tablist" aria-label="Áreas da Diretoria">${abas.map(([k, t]) => `<button class="aba" role="tab" aria-selected="${DT.aba === k}" data-aba="${k}">${t}</button>`).join("")}</div>
   ${DT.msg ? `<p class="erro-msg" role="alert">${esc(DT.msg)}</p>` : ""}${corpo}</div></main>`;
 }
 function resumoHTML(r) {
@@ -277,7 +279,7 @@ async function espelho(id) {
     const box = $("#espelho"); if (!box) return;
     box.innerHTML = `<div class="card" style="display:grid;gap:12px"><div class="row" style="justify-content:space-between"><h3>${esc(x.nome)} · visão do associado</h3><button class="btn ghost sm" data-a="fechaesp">Fechar</button></div>${selo(r)}<p class="sub" style="font-size:15px">${esc((SIT[r.s] || SIT.conf)(r).t)}${r.owed ? " · em aberto " + brl(r.owed) : ""}</p>${vHistorico(r)}</div>`;
     box.scrollIntoView({ block: "start" });
-  } catch (e) { toast(e.message, "Não foi possível abrir"); }
+  } catch (e) { toast(e.message, "Não foi possível abrir", "conf"); }
 }
 
 /* ============ fluxo principal ============ */

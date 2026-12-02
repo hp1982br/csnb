@@ -1,0 +1,30 @@
+# Blueprint do Render: cria o servidor e o banco PostgreSQL de uma vez.
+# No Render: New > Blueprint > escolha o repositório hp1982br/csnb.
+services:
+  - type: web
+    name: csnb-associados
+    runtime: node
+    plan: starter
+    region: ohio
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/saude
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: csnb-banco
+          property: connectionString
+      - key: WORKOS_API_KEY
+        sync: false
+      - key: WORKOS_CLIENT_ID
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+
+databases:
+  - name: csnb-banco
+    plan: basic-256mb
+    region: ohio
+    databaseName: csnb

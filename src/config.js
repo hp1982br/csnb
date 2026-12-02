@@ -8,7 +8,7 @@ export function carregarConfig(env = process.env) {
     databaseUrl: env.DATABASE_URL,
     workosApiKey: env.WORKOS_API_KEY,
     workosClientId: env.WORKOS_CLIENT_ID,
-    appUrl: (env.APP_URL || "").replace(/\/$/, ""),
+    appUrl: (env.APP_URL || env.RENDER_EXTERNAL_URL || "").replace(/\/$/, ""),
     adminEmails: lista(env.ADMIN_EMAILS),
     cookieSeguro: env.COOKIE_SECURE ? env.COOKIE_SECURE === "true" : producao,
     trustProxy: env.TRUST_PROXY ?? (producao ? "1" : "0"),

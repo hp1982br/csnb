@@ -46,6 +46,19 @@ O código vale 10 minutos e só pode ser usado uma vez; o WorkOS cuida do envio.
 - pedidos de código: 3 por e-mail a cada 10 minutos e 20 por IP;
 - tentativas de entrar: 5 por e-mail a cada 15 minutos e 30 por IP.
 
+## Publicar no Render (recomendado)
+
+O arquivo `render.yaml` cria o servidor e o banco PostgreSQL de uma vez.
+
+1. Em [render.com](https://render.com), entre com a conta do GitHub e clique em **New → Blueprint**.
+2. Escolha o repositório `hp1982br/csnb` e o ramo do portal.
+3. O Render pede três valores: `WORKOS_API_KEY`, `WORKOS_CLIENT_ID` e `ADMIN_EMAILS`. O banco e o endereço do portal são preenchidos sozinhos.
+4. Clique em **Apply** e aguarde alguns minutos. O endereço fica parecido com `https://csnb-associados.onrender.com`.
+
+Planos previstos no `render.yaml`: servidor `starter` e banco `basic-256mb` (pagos, cobrados por mês pelo Render). O banco gratuito do Render é apagado depois de 30 dias e não serve para dados reais.
+
+Para usar um domínio próprio, por exemplo `associados.csnb.org.br`, cadastre-o em **Settings → Custom Domains** no Render e defina `APP_URL` com esse endereço.
+
 ## Rodar
 
 Requisitos: Node 20+ e PostgreSQL 14+.
