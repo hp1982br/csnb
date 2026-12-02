@@ -140,3 +140,9 @@ dialog.folha-pix[open]{display:grid}dialog.folha-pix::backdrop{background:rgba(1
 .aba[aria-selected="true"]{color:var(--accent-ink)}.aba[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--accent-ink)}
 .busca{position:relative}.busca .ico{position:absolute;left:16px;top:14px;color:var(--ink-muted)}.busca input{padding-left:48px;border-radius:99px}
 #toast.conf .i{background:var(--conf-bg);color:var(--conf)}
+.itens{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.item{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:var(--r-md);padding:12px 16px;box-shadow:var(--shadow-soft)}
+.item .data{width:52px;flex:none;text-align:center;border-radius:var(--r-sm);background:var(--surface-sunk);padding:6px 0}
+.item .data b{display:block;font:400 22px/1 var(--font-display)}.item .data small{font:600 11px/14px var(--font-sans);color:var(--ink-muted);text-transform:uppercase}
+.item .txt{flex:1;min-width:0}.item .txt b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:700 15px/20px var(--font-sans)}.item .txt small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:500 13px/18px var(--font-sans);color:var(--ink-muted)}.item .txt small+small{-webkit-line-clamp:1}
+.item .btn{flex:none}

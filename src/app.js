@@ -25,7 +25,7 @@ class ErroHttp extends Error { constructor(status, msg) { super(msg); this.statu
  * deps.pool: pg.Pool · deps.workos: { createMagicAuth, authenticateWithMagicAuth } · deps.cfg: ver config.js
  * deps.log: função de log sem PII (padrão console.error).
  */
-export function criarApp({ pool, workos, cfg, log = (...a) => console.error(...a), atrasoMinimoMs = 600 }) {
+export function criarApp({ pool, workos, cfg, agenda = null, log = (...a) => console.error(...a), atrasoMinimoMs = 600 }) {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", /^\d+$/.test(String(cfg.trustProxy)) ? Number(cfg.trustProxy) : cfg.trustProxy);
@@ -229,6 +229,14 @@ export function criarApp({ pool, workos, cfg, log = (...a) => console.error(...a
   // Verificação de saúde para a hospedagem.
   app.get("/api/saude", async (req, res) => {
     try { await pool.query("select 1"); res.json({ ok: true }); } catch (e) { res.status(503).json({ ok: false }); }
+  });
+
+  // Agenda Preta: programação do DF/RIDE e eventos de clubes sociais negros (dados públicos, só para quem entrou).
+  app.get("/api/agenda", sessao, exigeSessao, async (req, res) => {
+    const visao = req.query.visao === "clubes" ? "clubes" : "df";
+    if (!agenda) return res.status(503).json({ erro: "A agenda não está disponível agora." });
+    try { res.set("Cache-Control", "private, max-age=300"); res.json(await agenda(visao)); }
+    catch (e) { log("agenda preta indisponível:", e && (e.name || e.message)); res.status(503).json({ erro: "Não conseguimos carregar a Agenda Preta agora. Tente de novo em alguns minutos." }); }
   });
 
   // Contato da Diretoria para quem ainda não entrou (pedir ajuda com o código).

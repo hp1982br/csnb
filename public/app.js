@@ -130,6 +130,7 @@ const atalhos = () => `<div class="atalhos">${[["financeiro", "financeiro", "Fin
 const listaPag = (r, n) => { const p = (r.pays || []).slice(0, n || 99); return p.length ? `<div class="lista">${p.map(x => `<div class="li"><span><b>${esc(x.t)}</b><br><span class="cap">${dC(x.d)}</span></span><span class="v"><b>${brl(x.v)}</b></span></div>`).join("")}</div>` : `<div class="card sub">Nenhum pagamento conciliado ainda.</div>`; };
 function vInicio(r) {
   return `${SES && SES.diretoria && !r.demo ? `<div class="sec"><button class="card li" data-a="dir" style="border:0;background:var(--chrome);color:var(--on-chrome)"><span><b>Ir para Gestão da Diretoria</b><br><span class="cap" style="color:inherit;opacity:.8">Ambiente administrativo</span></span>${ico("seta")}</button></div>` : ""}
+  <section class="sec" aria-label="Clube em Movimento"><h2>Clube em Movimento</h2><div class="abas" role="tablist"><button class="aba" role="tab" data-ag="df" aria-selected="${AG.visao === "df"}" aria-controls="agenda-lista">Agenda DF</button><button class="aba" role="tab" data-ag="clubes" aria-selected="${AG.visao === "clubes"}" aria-controls="agenda-lista">Clubes</button></div><div id="agenda-lista" role="tabpanel"></div></section>
   ${r.grupo ? `<div class="sec"><div class="card"><h3>Nossa comunidade</h3><p class="sub" style="font-size:15px;margin-bottom:12px">Grupo oficial dos associados do CSNB.</p><a class="btn sm sec2" href="${esc(r.grupo)}" target="_blank" rel="noopener">Entrar no grupo</a></div></div>` : ""}
   <div class="sec"><h2>Últimos pagamentos</h2>${listaPag(r, 3)}<button class="btn ghost" data-go="historico" style="justify-self:start">Ver histórico completo ${ico("seta")}</button></div>
   <div class="sec"><h2>Falar com a Diretoria</h2><div class="lista"><button class="li" data-go="participar" data-k="pago"><span>Já paguei e não apareceu</span>${ico("seta")}</button><button class="li" data-go="participar" data-k="ideia"><span>Tenho uma ideia</span>${ico("seta")}</button><button class="li" data-go="participar" data-k="colab"><span>Quero colaborar</span>${ico("seta")}</button></div></div>
@@ -203,6 +204,46 @@ function vApp() {
   <main class="folha"><div class="alca" aria-hidden="true"></div><div class="wrap">${v(r)}</div></main>
   <nav class="nav" aria-label="Navegação principal">${NAV.map(([k, i, t]) => k === "pix" ? `<button class="pixb" data-a="pixsheet" aria-label="Pagar com Pix">${ico("pix")}</button>` : `<button data-go="${k}" ${cur === k ? 'aria-current="page"' : ""}>${ico(i)}${t}</button>`).join("")}</nav>
   <dialog id="pixsheet" class="folha-pix" aria-labelledby="pixsheet-t"><div class="alca" aria-hidden="true"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 id="pixsheet-t" style="font:700 19px/26px var(--font-sans);margin:0">Pagar com Pix</h2><button class="btn ghost sm" data-a="fechasheet">Fechar</button></div>${pixBloco(r)}</dialog>`;
+}
+
+/* ============ Agenda Preta (ItemAgenda) ============ */
+const AG = { visao: "df", dados: {}, erro: {}, aberto: false };
+const VOU_KEY = "csnb-vou";
+const lerVou = () => { try { return new Set(JSON.parse(localStorage.getItem(VOU_KEY) || "[]")); } catch (_) { return new Set(); } };
+const salvarVou = s => { try { localStorage.setItem(VOU_KEY, JSON.stringify([...s].slice(-100))); } catch (_) {} };
+function agendaDemo() {
+  const d = n => { const x = new Date(); x.setDate(x.getDate() + n); return x.getFullYear() + "-" + pad2(x.getMonth() + 1) + "-" + pad2(x.getDate()); };
+  return { eventos: [
+    { id: "demo-1", nome: "Roda de conversa", inicio: d(4), hora: "19:00", local: "Sede do Clube", link: "" },
+    { id: "demo-2", nome: "Confraternização de fim de ano", inicio: d(11), hora: "18:00", local: "Sede do Clube", preco: "Ingresso R$ 40,00", link: "" } ], total: 2, mais: "" };
+}
+function itemAgenda(e, vou) {
+  const ref = e.inicio && e.inicio > todayS ? e.inicio : todayS, dia = ref.slice(8, 10), mes = MES[+ref.slice(5, 7) - 1];
+  const quando = [e.hora ? e.hora.replace(":", "h").replace("h00", "h") : "", e.fim && e.fim > ref ? "até " + dC(e.fim) : ""].filter(Boolean).join(" · ");
+  const onde = [e.local, e.uf && e.uf !== "DF" ? e.cidade + "/" + e.uf : ""].filter(Boolean).join(" · ");
+  const sim = vou.has(e.id), titulo = e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(e.nome)}</a>` : esc(e.nome);
+  return `<li class="item"><div class="data" aria-hidden="true"><b>${dia}</b><small>${mes}</small></div><div class="txt"><b>${titulo}</b><small>${esc([onde, quando].filter(Boolean).join(" · "))}</small>${e.preco ? `<small>${esc(e.preco)}</small>` : ""}</div>
+  <button class="btn sm ${sim ? "" : "sec2"}" data-vou="${esc(e.id)}" aria-pressed="${sim}">${sim ? "Vou" : "Quero ir"}</button></li>`;
+}
+function pintarAgenda() {
+  const box = $("#agenda-lista"); if (!box) return;
+  document.querySelectorAll("[data-ag]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.ag === AG.visao)));
+  const d = ME && ME.demo ? agendaDemo() : AG.dados[AG.visao], err = AG.erro[AG.visao];
+  if (err) { box.innerHTML = `<p class="sub" style="font-size:15px">${esc(err)}</p>`; return; }
+  if (!d) { box.innerHTML = `<p class="cap">Carregando a programação…</p>`; return; }
+  if (!d.eventos.length) { box.innerHTML = `<p class="sub" style="font-size:15px">${AG.visao === "df" ? "Nenhum evento no DF e na RIDE nos próximos 30 dias." : "Nenhum evento de clubes sociais negros nos próximos 60 dias."}</p>${d.mais ? `<a class="btn ghost sm" href="${esc(d.mais)}" target="_blank" rel="noopener">Abrir a Agenda Preta ${ico("seta")}</a>` : ""}`; return; }
+  const vou = lerVou(), lista = AG.aberto ? d.eventos : d.eventos.slice(0, 4);
+  box.innerHTML = `<ul class="itens">${lista.map(e => itemAgenda(e, vou)).join("")}</ul>
+  <div class="row" style="justify-content:space-between">${d.eventos.length > 4 ? `<button class="btn ghost sm" data-a="agmais">${AG.aberto ? "Mostrar menos" : "Ver os " + d.eventos.length + " eventos"}</button>` : "<span></span>"}${d.mais ? `<a class="btn ghost sm" href="${esc(d.mais)}" target="_blank" rel="noopener">Agenda Preta ${ico("seta")}</a>` : ""}</div>
+  <p class="cap" style="margin:0">${ME && ME.demo ? "Eventos de exemplo." : "Da Agenda Preta, iniciativa do CSNB. Confira nos canais oficiais: eventos podem mudar."}${d.desatualizado ? " Mostrando a última versão carregada." : ""}</p>`;
+}
+async function carregarAgenda(visao) {
+  AG.visao = visao; pintarAgenda();
+  if (ME && ME.demo) return;
+  if (AG.dados[visao] || AG.erro[visao]) return;
+  try { AG.dados[visao] = await api("/api/agenda?visao=" + visao); delete AG.erro[visao]; }
+  catch (e) { AG.erro[visao] = e.status === 401 ? "Entre novamente para ver a agenda." : e.message; }
+  if (AG.visao === visao) pintarAgenda();
 }
 
 /* ============ Diretoria ============ */
@@ -299,29 +340,33 @@ function render() {
   const lf = $("#lf"); if (lf) lf.onsubmit = e => { e.preventDefault(); const em = $("#l-email").value.trim().toLowerCase(); LOGIN.email = em; if (!emailOk(em)) { LOGIN.erro = "Confira o e-mail: ele precisa ter @ e domínio."; render(); $("#l-email").focus(); return; } pedirCodigo(em); };
   const cf = $("#cf"); if (cf) cf.onsubmit = e => { e.preventDefault(); const c = $("#l-cod").value.replace(/\D/g, ""); if (c.length !== 6) { LOGIN.erro = "Digite os 6 números do código."; render(); $("#l-cod").focus(); return; } entrar(c); };
   const pf = $("#pf"); if (pf) pf.onsubmit = montar;
+  if ($("#agenda-lista")) carregarAgenda(AG.visao);
   const bk = $("#bkf"); if (bk) bk.onchange = e => e.target.files[0] && importar(e.target.files[0]);
   const dq = $("#d-q"); if (dq) dq.oninput = e => { DT.q = e.target.value; const p = e.target.selectionStart; render(); const n = $("#d-q"); n.focus(); n.setSelectionRange(p, p); };
   const cof = $("#cof"); if (cof) cof.onsubmit = async e => { e.preventDefault(); try { await api("/api/admin/configuracoes", { method: "PUT", body: JSON.stringify({ wa: $("#c-wa").value, email: $("#c-em").value, grupo: $("#c-gr").value }) }); toast("Os associados já veem os novos contatos.", "Contatos salvos"); carregarDir("contatos"); } catch (er) { DT.msg = er.message; render(); } };
   const paf = $("#paf"); if (paf) paf.onsubmit = async e => { e.preventDefault(); try { await post("/api/admin/papeis", { person_id: $("#p-pes").value, papel: $("#p-pap").value, conceder: true }); toast("A pessoa já pode entrar na Gestão da Diretoria.", "Papel concedido"); carregarDir("papeis"); } catch (er) { DT.msg = er.message; render(); } };
 }
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-go],[data-a],[data-pix],[data-copy],[data-aba],[data-esp],[data-papel]"); if (!t || t.disabled) return; const d = t.dataset;
+  const t = e.target.closest("[data-go],[data-a],[data-pix],[data-copy],[data-aba],[data-esp],[data-papel],[data-ag],[data-vou]"); if (!t || t.disabled) return; const d = t.dataset;
   if (d.go) { const s = $("#pixsheet"); if (s && s.open) s.close(); PG = d.go; PK = d.k || ""; render(); scrollTo(0, 0); return; }
   if (d.pix) { copy(brcode(+d.pix), "Cole no app do seu banco para pagar " + brl(+d.pix) + ".", "Pix copiado"); return; }
   if (d.copy !== undefined) { copy(d.copy, d.copy.length < 20 ? "Cole no app do seu banco." : "Agora é só colar onde quiser.", d.copy.length < 20 ? "Chave Pix copiada" : "Mensagem copiada"); return; }
+  if (d.ag) { AG.aberto = false; return carregarAgenda(d.ag); }
+  if (d.vou) { const s = lerVou(); s.has(d.vou) ? s.delete(d.vou) : s.add(d.vou); salvarVou(s); pintarAgenda(); if (s.has(d.vou)) toast("Guardamos neste aparelho. Confira os detalhes no link do evento.", "Você vai"); return; }
   if (d.aba) return carregarDir(d.aba);
   if (d.esp) return espelho(d.esp);
   if (d.papel) { const [pid, pap] = d.papel.split("|"); try { await post("/api/admin/papeis", { person_id: pid, papel: pap, conceder: false }); toast("Papel retirado.", "Pronto"); carregarDir("papeis"); } catch (er) { DT.msg = er.message; render(); } return; }
   const a = d.a;
   if (a === "demo") { ME = demoRec(); PG = "inicio"; render(); scrollTo(0, 0); }
   else if (a === "sairdemo") { ME = null; render(); scrollTo(0, 0); }
-  else if (a === "sair") { try { await post("/api/auth/sair"); } catch (_) {} SES = { logado: false }; ME = null; DIR = false; LOGIN = { passo: "email", email: "", msg: "", erro: "", ocupado: false }; render(); scrollTo(0, 0); }
+  else if (a === "sair") { try { await post("/api/auth/sair"); } catch (_) {} SES = { logado: false }; ME = null; DIR = false; AG.dados = {}; AG.erro = {}; LOGIN = { passo: "email", email: "", msg: "", erro: "", ocupado: false }; render(); scrollTo(0, 0); }
   else if (a === "outroemail") { LOGIN = { passo: "email", email: LOGIN.email, msg: "", erro: "", ocupado: false }; render(); }
   else if (a === "reenviar") pedirCodigo(LOGIN.email);
   else if (a === "pixsheet") { const s = $("#pixsheet"); if (s && !s.open) s.showModal(); }
   else if (a === "fechasheet") { const s = $("#pixsheet"); if (s) s.close(); }
   else if (a === "dir") { DIR = true; carregarDir(DT.aba || "importar"); scrollTo(0, 0); }
   else if (a === "fora") { DIR = false; render(); scrollTo(0, 0); }
+  else if (a === "agmais") { AG.aberto = !AG.aberto; pintarAgenda(); }
   else if (a === "fechaesp") { const b = $("#espelho"); if (b) b.innerHTML = ""; }
 });
 api("/api/contato").then(c => { CONTATO = c; if (!SES || !SES.logado) render(); }).catch(() => {});

@@ -2,6 +2,7 @@ import { WorkOS } from "@workos-inc/node";
 import { carregarConfig } from "./config.js";
 import { criarPool, migrar } from "./db.js";
 import { criarApp } from "./app.js";
+import { criarAgenda } from "./agenda.js";
 
 const { cfg, faltando } = carregarConfig();
 if (faltando.length) {
@@ -16,6 +17,7 @@ const workos = new WorkOS(cfg.workosApiKey, { clientId: cfg.workosClientId });
 const um = workos.userManagement;
 const app = criarApp({
   pool, cfg,
+  agenda: criarAgenda({ base: cfg.agendaUrl }),
   workos: {
     createMagicAuth: o => um.createMagicAuth(o),
     authenticateWithMagicAuth: o => um.authenticateWithMagicAuth(o),

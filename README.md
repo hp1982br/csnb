@@ -32,6 +32,7 @@ Tesouraria ──backup JSON──▶ POST /api/admin/tesouraria/importar ──
   - nov/2024 a abr/2025 como "Quitado (provisório)".
 
   A Diretoria importa o **backup completo da Tesouraria** e o servidor guarda, por associado, só o que ele vê: nada de CPF, telefone ou linhas de extrato.
+- **Clube em Movimento.** A tela inicial mostra a programação da [Agenda Preta](https://agendapreta.heitorp.chatgpt.site), iniciativa do CSNB, em duas abas: **Agenda DF** (DF e RIDE, próximos 30 dias) e **Clubes** (clubes sociais negros do Brasil, próximos 60 dias). O servidor consulta a API pública da Agenda Preta (`/api/agenda`), guarda por 15 minutos e, se ela cair, mostra a última versão carregada. "Quero ir" fica guardado só no aparelho da pessoa. Troque o endereço com `AGENDA_PRETA_URL`.
 - **Papéis.** Administração, Tesouraria, Projetos e Comunicação. Os papéis são conferidos em cada rota no servidor. A Administração inicial vem de `ADMIN_EMAILS`, e as demais pessoas recebem papéis pela tela Papéis.
 - **Auditoria.** Entradas, importações, visões espelhadas, contatos e papéis ficam registrados, sem e-mail nem CPF.
 

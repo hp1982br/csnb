@@ -13,6 +13,7 @@ export function carregarConfig(env = process.env) {
     cookieSeguro: env.COOKIE_SECURE ? env.COOKIE_SECURE === "true" : producao,
     trustProxy: env.TRUST_PROXY ?? (producao ? "1" : "0"),
     sessaoDias: Number(env.SESSION_DAYS || 30),
+    agendaUrl: env.AGENDA_PRETA_URL || "https://agendapreta.heitorp.chatgpt.site",
   };
   const faltando = [];
   if (!cfg.databaseUrl) faltando.push("DATABASE_URL");
