@@ -1,0 +1,32 @@
+{
+  "name": "csnb-portal",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "start": "node src/server.js",
+    "migrate": "node src/migrar.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hp1982br/csnb.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/hp1982br/csnb/issues"
+  },
+  "homepage": "https://github.com/hp1982br/csnb#readme",
+  "type": "module",
+  "private": "true",
+  "dependencies": {
+    "@workos-inc/node": "^12.4.1",
+    "express": "^4.22.3",
+    "pg": "^8.23.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
